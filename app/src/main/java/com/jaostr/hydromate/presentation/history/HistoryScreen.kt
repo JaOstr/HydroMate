@@ -19,7 +19,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,78 +36,73 @@ import com.jaostr.hydromate.presentation.theme.SuccessGreen
 
 @Composable
 fun HistoryScreen(
-    viewModel: HistoryViewModel = hiltViewModel(),
-    bottomBar: @Composable () -> Unit = {}
+    viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val displayUnit = if (state.preferences.useMilliliters) "ml" else "fl oz"
 
-    Scaffold(bottomBar = bottomBar) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Text(
-                    text = "History",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Text(
+                text = "History",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        // Stats cards row
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                StatCard(
+                    icon = Icons.Default.WaterDrop,
+                    label = "Daily Avg",
+                    value = "${state.weeklyAverage} $displayUnit",
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                StatCard(
+                    icon = Icons.Default.LocalFireDepartment,
+                    label = "Streak",
+                    value = "${state.currentStreak} days",
+                    iconTint = StreakGold,
+                    modifier = Modifier.weight(1f)
+                )
+                StatCard(
+                    icon = Icons.Default.TrendingUp,
+                    label = "Best",
+                    value = "${state.bestStreak} days",
+                    iconTint = SuccessGreen,
+                    modifier = Modifier.weight(1f)
                 )
             }
+        }
 
-            // Stats cards row
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    StatCard(
-                        icon = Icons.Default.WaterDrop,
-                        label = "Daily Avg",
-                        value = "${state.weeklyAverage} $displayUnit",
-                        iconTint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatCard(
-                        icon = Icons.Default.LocalFireDepartment,
-                        label = "Streak",
-                        value = "${state.currentStreak} days",
-                        iconTint = StreakGold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatCard(
-                        icon = Icons.Default.TrendingUp,
-                        label = "Best",
-                        value = "${state.bestStreak} days",
-                        iconTint = SuccessGreen,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+        // Weekly chart
+        item {
+            WeeklyChart(
+                stats = state.weeklyStats,
+                goalMl = state.preferences.dailyGoalMl
+            )
+        }
 
-            // Weekly chart
-            item {
-                WeeklyChart(
-                    stats = state.weeklyStats,
-                    goalMl = state.preferences.dailyGoalMl
-                )
-            }
+        // Calendar heat map
+        item {
+            CalendarHeatMap(
+                stats = state.monthlyStats,
+                goalMl = state.preferences.dailyGoalMl,
+                month = state.currentMonth
+            )
+        }
 
-            // Calendar heat map
-            item {
-                CalendarHeatMap(
-                    stats = state.monthlyStats,
-                    goalMl = state.preferences.dailyGoalMl,
-                    month = state.currentMonth
-                )
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+        item {
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

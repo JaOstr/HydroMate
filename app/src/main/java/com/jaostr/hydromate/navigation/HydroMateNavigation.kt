@@ -1,5 +1,12 @@
 package com.jaostr.hydromate.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
@@ -39,6 +46,16 @@ sealed class Screen(
 }
 
 private val screens = listOf(Screen.Home, Screen.History, Screen.Settings)
+
+private val enterTransition: EnterTransition = fadeIn(tween(300)) + scaleIn(
+    initialScale = 0.95f,
+    animationSpec = tween(300)
+)
+
+private val exitTransition: ExitTransition = fadeOut(tween(200)) + scaleOut(
+    targetScale = 0.95f,
+    animationSpec = tween(200)
+)
 
 @Composable
 fun HydroMateNavigation() {
@@ -81,7 +98,11 @@ fun HydroMateNavigation() {
         NavHost(
             navController = navController,
             startDestination = Screen.Home.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            enterTransition = { enterTransition },
+            exitTransition = { exitTransition },
+            popEnterTransition = { enterTransition },
+            popExitTransition = { exitTransition }
         ) {
             composable(Screen.Home.route) {
                 HomeScreen()

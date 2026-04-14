@@ -1,5 +1,13 @@
 package com.jaostr.hydromate.presentation.home
 
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,12 +38,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jaostr.hydromate.presentation.components.IntakeHistoryItem
 import com.jaostr.hydromate.presentation.components.QuickAddChips
+import com.jaostr.hydromate.presentation.components.SwipeToDismissIntakeItem
 import com.jaostr.hydromate.presentation.components.WaterProgressIndicator
 import com.jaostr.hydromate.presentation.theme.StreakGold
 
@@ -46,11 +55,15 @@ fun HomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val displayUnit = if (state.preferences.useMilliliters) "ml" else "fl oz"
+    val view = LocalView.current
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
                 is HomeEvent.ShowUndo -> {
+                    // Haptic feedback on add
+                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+
                     val result = snackbarHostState.showSnackbar(
                         message = "Added ${event.amountMl} $displayUnit",
                         actionLabel = "Undo",
@@ -85,19 +98,32 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Motivational message
-                    Text(
-                        text = state.motivationalMessage,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    // Motivational message with animation
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = fadeIn() + slideInVertically()
+                    ) {
+                        Text(
+                            text = state.motivationalMessage,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
 
-                    // Streak
-                    if (state.streak > 0) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                    // Streak with spring animation
+                    AnimatedVisibility(
+                        visible = state.streak > 0,
+                        enter = scaleIn(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessLow
+                            )
+                        ) + fadeIn()
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(top = 4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LocalFireDepartment,
@@ -120,7 +146,10 @@ fun HomeScreen(
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 QuickAddChips(
-                    onOptionSelected = { amountMl -> viewModel.addWater(amountMl) },
+                    onOptionSelected = { amountMl ->
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        viewModel.addWater(amountMl)
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -142,9 +171,14 @@ fun HomeScreen(
                     items = state.todayIntakes,
                     key = { it.id }
                 ) { intake ->
-                    IntakeHistoryItem(
+                    SwipeToDismissIntakeItem(
                         intake = intake,
-                        displayUnit = displayUnit
+                        displayUnit = displayUnit,
+                        onDismiss = { id -> viewModel.undoIntake(id) },
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = spring(stiffness = Spring.StiffnessLow),
+                            fadeOutSpec = spring(stiffness = Spring.StiffnessLow)
+                        )
                     )
                 }
             }
@@ -155,9 +189,12 @@ fun HomeScreen(
             }
         }
 
-        // FAB
+        // FAB with haptic feedback
         FloatingActionButton(
-            onClick = { viewModel.addDefaultWater() },
+            onClick = {
+                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                viewModel.addDefaultWater()
+            },
             containerColor = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
